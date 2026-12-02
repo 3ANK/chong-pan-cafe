@@ -9,9 +9,9 @@
 <meta name="theme-color" content="#161f11">
 <title>ชง&ปั่น | เลือกแก้วโปรด</title>
 <link rel="preload" as="image" href="assets/drinks-hero/matcha.webp" fetchpriority="high">
-<link rel="stylesheet" href="assets/flavor-studio/styles.css">
+<link rel="stylesheet" href="assets/flavor-studio/styles.css?v=menu-layout-2">
 <script src="assets/flavor-studio/menu.js" defer></script>
-<script src="assets/flavor-studio/site.js" defer></script>
+<script src="assets/flavor-studio/site.js?v=menu-layout-2" defer></script>
 </head>
 <body>
 <header class="header wrap">
@@ -50,13 +50,16 @@
 
   <section class="section wrap" id="menu">
     <div class="section-head"><h2>เมนูชง&ปั่น</h2><a href="https://chongpan-ordering-v2.pages.dev/" class="pill outline">เปิดหน้าสั่งออนไลน์</a></div>
-    <div class="filters" aria-label="หมวดเมนู" id="filters"></div>
-    <div class="menu-tools">
-      <label>ค้นหาเมนู <input type="search" id="menu-search" placeholder="เช่น ชาไทย หรือ ข้าวผัด"></label>
-      <label>หมวดย่อย <select id="menu-category"></select></label>
+    <div class="menu-toolbar">
+      <div class="filters" aria-label="หมวดเมนู" id="filters"></div>
+      <div class="menu-tools">
+        <input type="search" id="menu-search" aria-label="ค้นหาเมนู" placeholder="ค้นหาเมนู">
+        <select id="menu-category" aria-label="หมวดย่อย"></select>
+      </div>
     </div>
-    <p id="menu-count" role="status"></p>
+    <p id="menu-count" class="menu-status" role="status"></p>
     <ul class="catalog" id="catalog"></ul>
+    <div class="catalog-actions"><button type="button" class="pill outline" id="menu-more" aria-controls="catalog" hidden>ดูเมนูเพิ่ม</button></div>
     <noscript><a class="pill solid" href="https://chongpan-ordering-v2.pages.dev/">ดูรูปเมนูและสั่งออนไลน์</a></noscript>
   </section>
 

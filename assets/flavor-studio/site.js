@@ -109,17 +109,22 @@ const catalog = byId('catalog');
 const filters = byId('filters');
 const search = byId('menu-search');
 const category = byId('menu-category');
+const more = byId('menu-more');
+const menuStatus = byId('menu-count');
+const pageSize = 8;
+let visibleCount = pageSize;
 let group = 'drinks';
 const groupItems = () => window.storeMenu.filter(item => group === 'all' || item.group === group);
 const normalize = text => text.normalize('NFKC').toLowerCase().replace(/\s+/g, '');
 
-function renderMenu() {
+function renderMenu(offset = 0) {
   const query = normalize(search.value);
   const items = groupItems().filter(item =>
     (!category.value || item.category === category.value) &&
     normalize(item.name + ' ' + item.category).includes(query)
   );
-  const cards = items.map(item => {
+  const shown = Math.min(items.length, visibleCount);
+  const cards = items.slice(offset, shown).map(item => {
     const card = document.createElement('li');
     const picture = document.createElement('img');
     picture.src = item.image;
@@ -148,12 +153,19 @@ function renderMenu() {
     card.append(picture, details);
     return card;
   });
-  catalog.replaceChildren(...cards);
-  byId('menu-count').textContent = items.length ? items.length + ' รายการ' : 'ไม่พบเมนูที่ค้นหา';
+  if (offset) catalog.append(...cards);
+  else catalog.replaceChildren(...cards);
+  const remaining = items.length - shown;
+  more.hidden = remaining <= 0;
+  more.textContent = 'ดูเมนูเพิ่ม (' + remaining + ')';
+  menuStatus.classList.toggle('has-results', items.length > 0);
+  menuStatus.textContent = items.length ? 'แสดง ' + shown + ' จาก ' + items.length + ' รายการ' : 'ไม่พบเมนูที่ค้นหา';
+
 }
 
 function showGroup(nextGroup) {
   group = nextGroup;
+  visibleCount = pageSize;
   for (const button of filters.children) {
     button.setAttribute('aria-pressed', String(button.dataset.group === group));
   }
@@ -171,6 +183,20 @@ for (const [id, label] of menuGroups) {
   button.addEventListener('click', () => showGroup(id));
   filters.append(button);
 }
-search.addEventListener('input', renderMenu);
-category.addEventListener('change', renderMenu);
+function resetMenuPage() {
+  visibleCount = pageSize;
+  renderMenu();
+}
+search.addEventListener('input', resetMenuPage);
+category.addEventListener('change', resetMenuPage);
+more.addEventListener('click', () => {
+  const firstNewCard = visibleCount;
+  visibleCount += pageSize;
+  renderMenu(firstNewCard);
+  const card = catalog.children[firstNewCard];
+  if (card) {
+    card.tabIndex = -1;
+    card.focus();
+  }
+});
 showGroup(group);
