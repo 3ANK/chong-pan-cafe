@@ -79,8 +79,8 @@ assert.ok(adminHtml.includes('id="orderFocusStatus"'));
 assert.ok(adminJS.includes("const selectedOrderId="));
 assert.ok(adminJS.includes("redirectUri:location.origin+'/admin/'+location.search"));
 assert.ok(adminJS.includes("data-order-id="));
-assert.ok(adminJS.includes("card?.scrollIntoView({behavior:'smooth',block:'center'})"));
-assert.ok(adminJS.includes("s==='accepted'?'รับออเดอร์'"));
+assert.ok(adminJS.includes("scrollTarget.scrollIntoView({behavior:'smooth',block:'center'})"));
+assert.ok(adminJS.includes("s==='preparing'?'รับออเดอร์'"));
 assert.ok(adminJS.includes("data-complete-order"));
 assert.ok(adminJS.includes("Math.floor(Math.max(0,Number(o.total)||0)/25)"));
 assert.ok(adminJS.includes("'>ส่งมอบแล้ว</button>'"));
@@ -193,7 +193,7 @@ const requestKey=crypto.randomUUID();
 r=await call('orders','POST',{paymentMethod:'cash',items:[{id:'7',qty:2,price:1,sweetness:'ปกติ'}],fulfillment:'pickup',pickupPhone:'0812345678',pickupEta:'asap',requestKey},cookie);assert.equal(r.status,201);assert.equal(r.data.total,90);assert.equal(r.data.ownerAlertOk,true);const orderId=r.data.orderId;
 r=await call('orders','POST',{paymentMethod:'cash',items:[{id:'7',qty:2}],fulfillment:'pickup',pickupPhone:'0812345678',pickupEta:'asap',requestKey},cookie);assert.equal(r.status,200);assert.equal(r.data.reused,true);
 r=await call('orders','GET',undefined,cookie);assert.equal(r.data.orders.length,1);
-for(const status of ['accepted','preparing','ready','completed']){r=await call('admin/orders','PATCH',{id:orderId,status},cookie);assert.equal(r.status,200,JSON.stringify(r));}
+for(const status of ['preparing','ready','completed']){r=await call('admin/orders','PATCH',{id:orderId,status},cookie);assert.equal(r.status,200,JSON.stringify(r));}
 r=await call('me','GET',undefined,cookie);assert.equal(r.data.member.points,3);
 r=await call('admin/orders','GET',undefined,cookie);
 assert.equal(r.data.orders.find(o=>o.id===orderId).pointsAwarded,3);
@@ -216,10 +216,10 @@ r=await call('orders','POST',{paymentMethod:'qr',items:[{id:'7',qty:1}],fulfillm
 assert.equal(r.status,201);const qrOrderId=r.data.orderId;
 r=await call('orders','GET',undefined,cookie);assert.ok(r.data.orders.some(x=>x.id===qrOrderId&&x.payment_method==='qr'&&x.payment_status==='unpaid'));
 assert.equal(r.data.orders.find(x=>x.id===qrOrderId).pointsAwarded,null);
-r=await call('admin/orders','PATCH',{id:qrOrderId,status:'accepted'},cookie);assert.equal(r.status,409); // QR funds must be verified before accepting.
+r=await call('admin/orders','PATCH',{id:qrOrderId,status:'preparing'},cookie);assert.equal(r.status,409); // QR funds must be verified before accepting.
 r=await call('admin/orders','PATCH',{id:qrOrderId,status:'completed'},cookie);assert.equal(r.status,409);
 r=await call('admin/orders/payment','PATCH',{id:qrOrderId,confirmed:true},cookie);assert.equal(r.status,200);
-for(const status of ['accepted','preparing','ready']){const x=await call('admin/orders','PATCH',{id:qrOrderId,status},cookie);assert.equal(x.status,200)}
+for(const status of ['preparing','ready']){const x=await call('admin/orders','PATCH',{id:qrOrderId,status},cookie);assert.equal(x.status,200)}
 r=await call('admin/orders','PATCH',{id:qrOrderId,status:'completed'},cookie);assert.equal(r.status,200);
 r=await call('admin/orders','GET',undefined,cookie);
 assert.equal(r.data.orders.find(x=>x.id===qrOrderId).pointsAwarded,Math.floor(45/25));
@@ -233,7 +233,8 @@ r=await call('points','GET',undefined,cookie);assert.equal(r.data.member.points,
 r=await call('admin/legacy/assign','POST',{legacyCode:'ABCDEF12',lineUserId:env.OWNER_LINE_USER_ID,ownerVerified:true},cookie);assert.equal(r.status,409);
 const req2=crypto.randomUUID();
 r=await call('orders','POST',{paymentMethod:'cash',items:[{id:'7',qty:1}],fulfillment:'pickup',pickupPhone:'0812345678',pickupEta:'asap',requestKey:req2},cookie);assert.equal(r.status,201);
-for(const status of ['accepted','preparing','ready','completed']) {const x=await call('admin/orders','PATCH',{id:r.data.orderId,status},cookie);assert.equal(x.status,200)}
+// Orders accepted before the combined action can move directly to ready.
+for(const status of ['accepted','ready','completed']) {const x=await call('admin/orders','PATCH',{id:r.data.orderId,status},cookie);assert.equal(x.status,200)}
 r=await call('me','GET',undefined,cookie);assert.equal(r.data.member.points,10);
 // Bread and milk bundle must be calculated on server, not only visual cart.
 r=await call('orders','POST',{paymentMethod:'cash',items:[{id:'30',qty:2}],fulfillment:'pickup',pickupPhone:'0812345678',pickupEta:'asap',requestKey:crypto.randomUUID()},cookie);assert.equal(r.status,201);assert.equal(r.data.total,25);

@@ -3,8 +3,8 @@
 const $=id=>document.getElementById(id);
 const escapeText=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>'฿'+Number(n||0).toLocaleString('th-TH');
-const statuses={pending:'รอร้านรับ',accepted:'ร้านรับแล้ว',preparing:'กำลังทำ',ready:'พร้อมส่ง',completed:'ส่งมอบแล้ว',cancelled:'ยกเลิก'};
-const nextStatuses={pending:['accepted','cancelled'],accepted:['preparing','cancelled'],preparing:['ready','cancelled'],ready:['completed','cancelled']};
+const statuses={pending:'รอร้านรับ',accepted:'กำลังทำ',preparing:'กำลังทำ',ready:'พร้อมส่ง',completed:'ส่งมอบแล้ว',cancelled:'ยกเลิก'};
+const nextStatuses={pending:['preparing','cancelled'],accepted:['ready','cancelled'],preparing:['ready','cancelled'],ready:['completed','cancelled']};
 const deepLinkOrderId=new URLSearchParams(location.search).get('order');
 const selectedOrderId=deepLinkOrderId&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(deepLinkOrderId)?deepLinkOrderId:null;
 let orderRefreshTimer=null,orderVisibilityBound=false;
@@ -90,10 +90,13 @@ function orderTimeMarkup(o,now=new Date()){
  const wait=minutes<1?'ไม่ถึง 1 นาที':minutes<60?minutes+' นาที':Math.floor(minutes/60)+' ชม. '+minutes%60+' นาที';
  return '<p class="order-time"><time datetime="'+date.toISOString()+'">สั่งเมื่อ '+escapeText(day)+' · '+escapeText(time)+' น.</time>'+(active?'<span class="order-wait">ผ่านมาแล้ว '+wait+'</span>':'')+'</p>';
 }
+function matchesQueue(status,filter){
+ return filter==='all'||status===filter||(filter==='preparing'&&status==='accepted');
+}
 function queueMarkup(orders){
  const {current}=groupRecentOrders(orders);
- const filters=[['all','วันนี้และคิวค้าง'],['pending','รอรับ'],['accepted','รับแล้ว'],['preparing','กำลังทำ'],['ready','พร้อมรับ/ส่ง']];
- return '<div class="queue-summary" role="group" aria-label="กรองคิวออเดอร์">'+filters.map(([key,label])=>'<button type="button" class="secondary queue-filter" data-queue-filter="'+key+'" aria-pressed="'+(queueFilter===key)+'">'+label+' <strong>'+current.filter(o=>key==='all'||o.status===key).length+'</strong></button>').join('')+'</div>';
+ const filters=[['all','วันนี้และคิวค้าง'],['pending','รอรับ'],['preparing','กำลังทำ'],['ready','พร้อมรับ/ส่ง']];
+ return '<div class="queue-summary" role="group" aria-label="กรองคิวออเดอร์">'+filters.map(([key,label])=>'<button type="button" class="secondary queue-filter" data-queue-filter="'+key+'" aria-pressed="'+(queueFilter===key)+'">'+label+' <strong>'+current.filter(o=>matchesQueue(o.status,key)).length+'</strong></button>').join('')+'</div>';
 }
 function renderQueue(orders){
  const el=$('adminContent'),olderOpen=!!$('olderOrders')?.open;
@@ -123,7 +126,7 @@ function orderCard(o){
    :'รับ +'+reward+' แต้มเมื่อส่งมอบ';
  const payPending=o.payment_method==='qr'&&o.payment_status!=='verified';
  const pointsButton=o.status==='ready'?'<button type="button" class="primary award-points-button" data-complete-order="'+escapeText(o.id)+'" data-points="'+reward+'" '+(payPending?'disabled title="ต้องตรวจยอดเงินก่อนส่งมอบ"':'')+'>ส่งมอบแล้ว</button>':'';
- const actions=(nextStatuses[o.status]||[]).filter(s=>s!=='completed').map(s=>'<button type="button" class="'+(s==='cancelled'?'secondary order-cancel':'primary order-next')+'" data-status="'+s+'" data-order="'+escapeText(o.id)+'" data-payment-method="'+escapeText(o.payment_method)+'">'+escapeText(s==='accepted'?'รับออเดอร์':s==='preparing'?'เริ่มทำ':s==='ready'?(o.fulfillment==='delivery'?'พร้อมส่ง':o.fulfillment==='dinein'?'เสิร์ฟได้':'พร้อมรับ'):statuses[s]||s)+'</button>').join('');
+ const actions=(nextStatuses[o.status]||[]).filter(s=>s!=='completed').map(s=>'<button type="button" class="'+(s==='cancelled'?'secondary order-cancel':'primary order-next')+'" data-status="'+s+'" data-order="'+escapeText(o.id)+'" data-payment-method="'+escapeText(o.payment_method)+'">'+escapeText(s==='preparing'?'รับออเดอร์':s==='ready'?(o.fulfillment==='delivery'?'พร้อมส่ง':o.fulfillment==='dinein'?'เสิร์ฟได้':'พร้อมรับ'):statuses[s]||s)+'</button>').join('');
  // New pickup orders store the time label before the phone in the order note.
  const pickupTime=o.fulfillment==='pickup'?(o.note||'').match(/^(รับเร็วที่สุด|คาดว่าถึง [0-9]{2}:[0-9]{2} น\.) · เบอร์โทร: /):null;
  const orderNote=pickupTime?o.note.slice(pickupTime[1].length+' · '.length):o.note;
@@ -170,7 +173,7 @@ function recentOrdersMarkup(orders,olderOpen){
  const todayHeading=count=>'<h3 class="queue-day-heading">วันนี้ ('+count+') · รายได้ '+fmt(revenueByDay[today])+'</h3>';
  if(!orders.length)return todayHeading(0)+'<p class="empty">ยังไม่มีออเดอร์</p>';
  const {current,previous}=groupRecentOrders(orders);
- const visible=current.filter(o=>queueFilter==='all'||o.status===queueFilter);
+ const visible=current.filter(o=>matchesQueue(o.status,queueFilter));
  const carry=visible.filter(o=>orderDayKey(o.created_at)!==today),todays=visible.filter(o=>orderDayKey(o.created_at)===today);
  let html=queueMarkup(orders)+(carry.length?'<h3 class="queue-day-heading">ออเดอร์ค้างวันก่อน ('+carry.length+')</h3>'+carry.map(queueOrderCard).join(''):'')+todayHeading(todays.length)+todays.map(queueOrderCard).join('');
  if(!visible.length)html+='<p class="empty">ไม่มีออเดอร์ในคิวที่เลือก</p>';
@@ -235,10 +238,11 @@ $('adminContent').addEventListener('click',async e=>{
  }
  const status=b.dataset.status;
  if(status==='cancelled'&&!confirm('ยืนยันยกเลิกออเดอร์นี้?'))return;
- if(status==='accepted'&&b.dataset.paymentMethod==='qr'&&!confirm('ตรวจสอบสลิปใน LINE OA และยอดเงินจริงเข้าร้านแล้วใช่ไหม? กดยืนยันแล้วระบบจะรับออเดอร์'))return;
+ const verifyQr=status==='preparing'&&b.dataset.paymentMethod==='qr';
+ if(verifyQr&&!confirm('ตรวจสอบสลิปใน LINE OA และยอดเงินจริงเข้าร้านแล้วใช่ไหม? กดยืนยันแล้วระบบจะรับออเดอร์'))return;
  b.disabled=true;
  try{
-  if(status==='accepted'&&b.dataset.paymentMethod==='qr')await request('admin/orders/payment',{method:'PATCH',body:JSON.stringify({id,confirmed:true})});
+  if(verifyQr)await request('admin/orders/payment',{method:'PATCH',body:JSON.stringify({id,confirmed:true})});
   await request('admin/orders',{method:'PATCH',body:JSON.stringify({id,status})});
   await loadOrders();
  }catch(err){alert(err.message);await loadOrders()}
