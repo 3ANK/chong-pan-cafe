@@ -346,3 +346,20 @@ body:is(.recipe-workspace,.unit-workspace) button:disabled{box-shadow:none}
 @media (prefers-reduced-motion:no-preference){
  body :is(button,nav a,.import-label){transition:box-shadow .14s ease-out}
 }
+
+/* Keep the caption outside the rounded cost grid. */
+:root body.recipe-workspace table.cost-sections-table{
+ border-collapse:separate;border-spacing:0;border-radius:15px;
+ border:1px solid var(--line);background:var(--surface);overflow:hidden
+}
+:root body.recipe-workspace table.cost-sections-table tbody tr > :is(th,td){
+ padding:11px clamp(10px,2vw,16px);border:0;background:var(--surface);color:var(--ink);
+ line-height:1.55;vertical-align:middle
+}
+:root body.recipe-workspace table.cost-sections-table tbody tr+tr > :is(th,td){border-top:1px solid var(--line)}
+:root body.recipe-workspace table.cost-sections-table tbody td{text-align:right;font-variant-numeric:tabular-nums}
+:root body.recipe-workspace table.cost-sections-table tbody tr:last-child > :is(th,td){background:var(--selected);font-weight:700}
+:root body.recipe-workspace table.cost-sections-table tr:first-child th{border-top-left-radius:14px}
+:root body.recipe-workspace table.cost-sections-table tr:first-child td{border-top-right-radius:14px}
+:root body.recipe-workspace table.cost-sections-table tr:last-child th{border-bottom-left-radius:14px}
+:root body.recipe-workspace table.cost-sections-table tr:last-child td{border-bottom-right-radius:14px}
