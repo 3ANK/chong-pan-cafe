@@ -363,3 +363,81 @@ body:is(.recipe-workspace,.unit-workspace) button:disabled{box-shadow:none}
 :root body.recipe-workspace table.cost-sections-table tr:first-child td{border-top-right-radius:14px}
 :root body.recipe-workspace table.cost-sections-table tr:last-child th{border-bottom-left-radius:14px}
 :root body.recipe-workspace table.cost-sections-table tr:last-child td{border-bottom-right-radius:14px}
+
+/* ChefJewe unlock and floating navigation */
+body.recipe-workspace:has(#gate:not([hidden]))>main{
+  display:grid;place-items:center;min-height:100svh;padding:18px;
+}
+body.recipe-workspace:has(#gate:not([hidden])) header{
+  position:absolute;right:20px;top:20px;border:0;padding:0;z-index:2
+}
+body.recipe-workspace:has(#gate:not([hidden])) header>:is(img,div){display:none}
+body.recipe-workspace #gate.login{
+  width:min(380px,100%);margin:60px auto;padding:30px;border-radius:26px;text-align:left
+}
+body #gate.login:before{
+  content:"";position:absolute;right:24px;top:19px;width:54px;height:54px;
+  background:url(/logo.webp) center/contain no-repeat!important;border:0;box-shadow:none
+}
+#gate .welcome-kicker{letter-spacing:.13em;font-size:10px}
+#gate h2{margin:16px 0 4px;font-size:26px}
+#gate p,#gate label{font-size:16px}
+#gate p{margin:4px 0 20px}
+#gate #login{display:grid;grid-template-columns:1fr auto;align-items:center}
+#gate #login>*{grid-column:1/-1}
+#gate #password{grid-row:2;padding-right:72px;margin:6px 0;width:100%;min-width:0}
+#gate #login #revealPass{grid-area:2/2;z-index:1;background:transparent!important;box-shadow:none!important;border:none!important;color:var(--ink)!important;margin:0;padding:0 15px;font-size:15px}
+body.recipe-workspace #gate #submit{background:linear-gradient(150deg,#344e5b,#182c38)!important;color:white!important;margin-top:16px;border-radius:14px;font-size:18px}
+#gate #error{margin:10px 0 0}
+#gate #error:empty{display:none}
+#unlockMotion{position:fixed;inset:0;z-index:99999;background:var(--canvas)}
+#unlockMotion div{position:absolute;left:50%;top:50%;translate:-50% -50%;background:var(--raised-background);box-shadow:var(--frame-shadow);border:1px solid transparent}
+body.recipe-workspace #book .app-layout{display:block}
+body.recipe-workspace #book .app-sidebar{
+  position:fixed;left:22px;top:50%;transform:translateY(-50%);z-index:30;
+  display:flex;flex-direction:column;gap:10px;width:60px;height:auto;
+  padding:14px 6px;align-items:center;overflow:visible;border-radius:36px!important
+}
+#book .app-sidebar :is(.nav-caption,.sidebar-note){display:none}
+body.recipe-workspace #book .app-sidebar .nav-button{
+  display:grid;place-items:center;position:relative;width:46px;height:46px;min-width:0;
+  padding:0;margin:0;gap:0;border-radius:50%!important;transition:translate .38s cubic-bezier(.2,1.45,.45,1);
+  background:transparent!important;box-shadow:none!important;border:0!important
+}
+#book .app-sidebar .nav-button .nav-icon{display:grid;place-items:center;background:none!important;box-shadow:none!important}
+body.recipe-workspace #book .app-sidebar .nav-button[aria-current=page]{
+  translate:17px 0;background:var(--raised-background)!important;box-shadow:var(--frame-shadow)!important
+}
+#book .nav-button span:last-child{
+  position:absolute;left:calc(100% + 12px);white-space:nowrap;background:var(--ink);color:var(--canvas);
+  padding:6px 12px;border-radius:12px;font-size:16px;opacity:0;pointer-events:none;transition:opacity .18s
+}
+#book .nav-button:is(:hover,:focus-visible) span:last-child{opacity:1}
+@media(min-width:761px){
+  body.recipe-workspace:has(#book:not([hidden])){padding-left:90px}
+}
+@media(max-width:760px){
+  body.recipe-workspace #book .app-sidebar{
+    top:auto;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);
+    width:auto;flex-direction:row;padding:6px 14px
+  }
+  body.recipe-workspace #book .app-sidebar .nav-button[aria-current=page]{translate:0 -12px}
+  #book .nav-button span:last-child{left:auto;bottom:100%}
+  #book{padding-bottom:110px}
+}
+@media(prefers-reduced-motion:no-preference){
+  #book .view-panel:not([hidden]){animation:panel-in .34s ease-out}
+}
+@keyframes panel-in{from{opacity:0;translate:0 9px}}
+@media(prefers-reduced-motion:reduce){#book .app-sidebar *{transition:none!important}}
+body.recipe-workspace #book .app-sidebar .nav-button .nav-icon,
+body.recipe-workspace #book .app-sidebar .nav-button svg{
+  display:grid!important;color:var(--ink)!important;opacity:1!important;stroke:currentColor!important
+}
+body.recipe-workspace #book .app-sidebar .nav-button[aria-current=page]{
+  box-shadow:5px 6px 12px var(--shade),-4px -4px 9px var(--highlight)!important
+}
+body.recipe-workspace #book .app-sidebar .nav-button{min-height:46px;max-height:46px}
+@media(max-width:760px){
+  body.recipe-workspace #book .app-sidebar{min-height:0;gap:clamp(2px,2vw,10px)}
+}
