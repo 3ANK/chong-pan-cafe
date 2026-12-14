@@ -298,3 +298,23 @@ body header>div,body header .brand{min-width:0}
 @media(max-width:600px){body.recipe-workspace header{flex-wrap:wrap;gap:8px}body.recipe-workspace header>div{flex:1 1 120px}body.unit-workspace header{height:auto;gap:8px;flex-wrap:wrap;padding:12px}body header .tag{white-space:normal}}
 @media print{body header #themeSwitch{display:none}}
 @media screen{:root[data-theme=dark] body .badge{background:var(--warning-bg)!important;color:var(--warning-ink)!important}}
+
+/* Soft UI nested surfaces */
+body:is(.recipe-workspace,.unit-workspace) :is(.view-panel,.cost-panel,.cost-section,.cost-list,.recipe-content,.ingredient-layout){
+ border-radius:20px
+}
+body:is(.recipe-workspace,.unit-workspace) :is(.status-item,.cost-row,.cost-breakdown-row,.ingredient-entry,.ingredient-alias-row,.ingredient-photo-box,.ingredient-import-item,.sidebar-note,.aside-tip,.basis,.formula,.quick,.notice,.cost-result,.recipe-filter-details,.recipe-domains,.category-tools,.data-actions,.form-actions,.recipe-actions,.table-wrap,fieldset,details){
+ border-radius:15px
+}
+body.recipe-workspace .status-list .status-item{
+ padding:12px clamp(12px,1.4vw,18px);border:1px solid transparent;gap:12px;align-items:center;font-size:14px;line-height:1.5
+}
+body.recipe-workspace .status-list .status-item b{
+ flex:none;min-width:32px;padding:5px 10px;text-align:center;border-radius:12px;
+ background:var(--info-bg);color:var(--info-ink)!important;font-size:13px;box-shadow:var(--button-shadow)
+}
+body.recipe-workspace .tag,body.unit-workspace .local-note{
+ border-radius:10px;padding:3px 8px;line-height:1.8;-webkit-box-decoration-break:clone;box-decoration-break:clone
+}
+body.unit-workspace :is(.basis,.formula,.aside-tip){padding:10px 12px}
+body .table-wrap{overflow:auto}
