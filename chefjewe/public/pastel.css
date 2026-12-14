@@ -229,3 +229,72 @@ body button:disabled{opacity:.58;cursor:not-allowed}
  body :is(.app-main,.card,.dashboard-panel,.workspace){min-width:0}
  body .table-wrap{overflow-x:auto}
 }
+@media screen {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --canvas: #111110;
+    --surface: #191b1b;
+    --card: #242729;
+    --control: #25282a;
+    --well: #151616;
+    --overlay: #25292c;
+    --hover: #2b3238;
+    --selected: #252f3a;
+    --line: #34414d;
+    --rim: #334658;
+    --control-rim: #526d8a;
+    --face-light: #282c2f;
+    --face-shade: #1e2020;
+    --recess-light: #1a1d20;
+    --recess-shade: #111212;
+    --edge-light: #4a637c;
+    --edge-shade: #121516;
+    --bevel-shade: #1a2229;
+    --highlight: #8bb8ea32;
+    --shade: #030405dc;
+    --overlay-shade: #05080bcc;
+    --scrim: #080a0cbd;
+    --ink: #e7edf5;
+    --muted: #a5b3c1;
+    --accent: #77a9ea;
+    --accent-hover: #568dcc;
+    --action-ink: #101922;
+    --action-face: linear-gradient(148deg, color-mix(in srgb, var(--accent) 72%, white), var(--accent) 45%, var(--accent-hover));
+    --focus-accent: #94bbef;
+    --focus-glow: #94bbef38;
+    --chart-main: #81b2ec;
+    --chart-ocean: #81b2ec;
+    --chart-mint: #89beb1;
+    --chart-violet: #c4b1d2;
+    --chart-amber: #d5ae83;
+    --chart-blue: #9db7d6;
+    --chart-green: #a5c18b;
+    --info-bg: #25313d;
+    --info-ink: #9abcf3;
+    --violet-bg: #382d43;
+    --violet-ink: #e4d2f2;
+    --success-bg: #253b32;
+    --success-ink: #bfe1ce;
+    --warning-bg: #40382e;
+    --warning-ink: #eddac4;
+    --danger-bg: #442b30;
+    --danger-ink: #f6c5cb;
+    --danger-rim: #98626d;
+  }
+
+  :root[data-theme="dark"] body {
+    background-image: radial-gradient(ellipse at 76% 0%, #18222d, transparent 62%);
+  }
+ :root[data-theme=dark] body .welcome-card{background:linear-gradient(120deg,#1c2933,#24454a)}
+ :root[data-theme=dark] body :is(p,small,summary,.page,.intro,.workspace,.source,.basis,.formula,.recipe-content,.cost-section-heading,.nav-caption,.edit-hint,.status-item,.recipe-actions,.cost-row,.module-panel,.view-panel,.metric-card,.ingredient-entry,.convert-box,.section-title,.cost-result,.quick,.sidebar-note,.bottom-strip,.step,.table-wrap,.data-actions,.recipe-card,.notice,.editor-tools,.aside-tip,.card,.panel,.app-sidebar) :is(span,strong,b,em,small,p,div,li,output){color:var(--ink)}
+ :root[data-theme=dark] body :is(p,small,summary,.page,.intro,.workspace,.source,.basis,.formula,.notice,.local-note,.edit-hint,.voice-status,.cost-result,li,output,details,fieldset){color:var(--ink)}
+ :root[data-theme=dark] body :is(.notice,.local-note,.formula,.basis,.source,.quick,.ingredient-layout,.recipe-content,.ingredient-photo-box,.ingredient-import-item,.ingredient-alias-row,.cost-breakdown-row,.cost-section,.cost-panel,.cost-list,.ingredient-tab,.ingredient-entry,.category-tools,.data-actions,.recipe-actions,.form-actions,.view-panel,.recipe-domains,details,fieldset,pre,blockquote,tbody td,thead th){background:var(--card);border-color:var(--line);color:var(--ink)}
+ :root[data-theme=dark] body a{color:var(--accent)}
+ :root[data-theme=dark] body button :is(span,small,strong){color:inherit!important}
+ :root[data-theme=dark] body .notice{background:var(--warning-bg);color:var(--warning-ink)}
+}
+body header #themeSwitch{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;min-height:42px;margin-left:auto;border-radius:50%;padding:0}
+body header>div,body header .brand{min-width:0}
+@media(max-width:600px){body.recipe-workspace header{flex-wrap:wrap;gap:8px}body.recipe-workspace header>div{flex:1 1 120px}body.unit-workspace header{height:auto;gap:8px;flex-wrap:wrap;padding:12px}body header .tag{white-space:normal}}
+@media print{body header #themeSwitch{display:none}}
+@media screen{:root[data-theme=dark] body .badge{background:var(--warning-bg)!important;color:var(--warning-ink)!important}}
