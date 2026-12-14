@@ -109,3 +109,123 @@ button:hover:not(:disabled){transform:none;box-shadow:var(--button-shadow)}
 button:active:not(:disabled),.welcome-card button:active:not(:disabled),.editor-tools button:active:not(:disabled),.quick-actions button:active:not(:disabled),.recipe-actions button:active:not(:disabled),.unit-workspace .primary:active:not(:disabled){transform:translateY(1px);box-shadow:var(--button-down)}
 button:disabled{box-shadow:none;transform:none;opacity:.6}
 @media(prefers-reduced-motion:reduce){button,button:hover:not(:disabled),button:active:not(:disabled){transition:none;transform:none}}
+
+/* ChefJewe • DL Soft UI. Preserve the Thai typeface and responsive layout. */
+/* One upper-left light source for the raised and recessed surfaces. */
+:root {
+  color-scheme: light;
+  --canvas: #e1e5e2;
+  --surface: #ebeeeb;
+  --card: #eef1ee;
+  --control: #eef0ee;
+  --well: #e4e8e5;
+  --overlay: #f2f4f2;
+  --hover: #e4e9e6;
+  --selected: #dfe7e7;
+  --line: #ccd3ce;
+  --rim: #dee4df;
+  --control-rim: #bbc6bf;
+  --face-light: #f5f7f4;
+  --face-shade: #e5e9e5;
+  --recess-light: #edf1ed;
+  --recess-shade: #dae1dc;
+  --edge-light: #fcfdfb;
+  --edge-shade: #bfcac2;
+  --bevel-shade: #cdd6cf;
+  --highlight: #ffffffe0;
+  --shade: #405a4849;
+  --overlay-shade: #1c2c2654;
+  --scrim: #1b272655;
+  --ink: #232b28;
+  --muted: #52605a;
+  --accent: #38586b;
+  --accent-hover: #294758;
+  --action-ink: #fff;
+  --focus-accent: #376680;
+  --focus-glow: #37668029;
+  --chart-main: #477184;
+  --chart-ocean: #477184;
+  --chart-mint: #43776a;
+  --chart-violet: #74658a;
+  --chart-amber: #91693e;
+  --chart-blue: #566997;
+  --chart-green: #547849;
+  --info-bg: #dde8ed;
+  --info-ink: #315369;
+  --violet-bg: #e6e1eb;
+  --violet-ink: #5d476c;
+  --success-bg: #dce9df;
+  --success-ink: #325b43;
+  --warning-bg: #efe6d8;
+  --warning-ink: #79552e;
+  --danger-bg: #efdee0;
+  --danger-ink: #873e4c;
+  --danger-rim: #bc8791;
+  --action: var(--accent);
+  --form-focus: var(--focus-accent);
+  --workspace-panel: var(--raised-background);
+  --workspace-surface: var(--raised-background);
+  --workspace-rim: transparent;
+  --workspace-line: var(--line);
+  --edge-direction: to bottom right;
+  --raised-face: linear-gradient(148deg, var(--face-light), var(--face-shade));
+  --recessed-face: linear-gradient(148deg, var(--recess-shade), var(--recess-light));
+  --raised-border: linear-gradient(var(--edge-direction), var(--edge-light) 12%, var(--rim) 54%, var(--edge-shade) 94%);
+  --recessed-border: linear-gradient(var(--edge-direction), var(--edge-shade) 6%, var(--rim) 46%, var(--edge-light) 88%);
+  --raised-background: var(--raised-face) padding-box, var(--raised-border) border-box;
+  --recessed-background: var(--recessed-face) padding-box, var(--recessed-border) border-box;
+  --bevel-recessed: inset 1px 1px 0 var(--bevel-shade), inset -1px -1px 0 var(--edge-light);
+  --frame-shadow:
+    11px 13px 24px -7px var(--shade), -9px -9px 20px -6px var(--highlight);
+  --workspace-shadow:
+    6px 8px 13px -5px var(--shade), -4px -4px 11px -5px var(--highlight);
+  --button-shadow:
+    3px 4px 6px -2px var(--shade), -2px -2px 5px -1px var(--highlight);
+  --button-hover-shadow:
+    4px 6px 8px -2px var(--shade), -2px -2px 6px -1px var(--highlight);
+  --well-shadow: inset 6px 7px 12px -3px var(--shade), inset -5px -5px 11px -2px var(--highlight);
+  --inset-shadow: inset 3px 4px 6px -2px var(--shade), inset -2px -2px 5px -1px var(--highlight);
+  --overlay-shadow:
+    12px 20px 40px -12px var(--overlay-shade);
+  --action-face: linear-gradient(148deg, var(--accent), var(--accent-hover));
+  --action-well: linear-gradient(148deg, var(--accent-hover), var(--accent));
+  --action-light: color-mix(in srgb, var(--accent) 55%, white);
+  --action-shade: color-mix(in srgb, var(--accent-hover) 65%, black);
+  accent-color: var(--accent);
+}
+:root:root{--bg:var(--canvas);--purple:var(--accent);--soft:var(--well);--border:var(--line);--raised:var(--workspace-shadow);--pressed:var(--inset-shadow);background:var(--canvas);color:var(--ink)}
+body:is(.recipe-workspace,.unit-workspace){background:var(--canvas);color:var(--ink);min-height:100vh}
+body:is(.recipe-workspace,.unit-workspace) header{border-color:var(--line)}
+body.unit-workspace header{background:var(--surface)}
+body:is(.recipe-workspace,.unit-workspace) :is(.panel,.app-sidebar,.dashboard-panel,.metric-card,.module-panel,.recipe-card,.recipe-category,.review-card,.new-recipe-form,.card,aside,.bottom-strip,.editor-tools,dialog){
+ background:var(--raised-background)!important;border:1px solid transparent!important;box-shadow:var(--workspace-shadow)!important;color:var(--ink);border-radius:22px}
+body #gate.login,body dialog[open]{box-shadow:var(--frame-shadow)!important}
+body dialog::backdrop{background:var(--scrim)}
+body .login:before,body .nav-icon,body .step,body .tag,body .recipe-cost-chip{background:var(--info-bg)!important;color:var(--info-ink)!important;border-color:var(--line)}
+body.recipe-workspace .welcome-card{background:linear-gradient(120deg,#e8f1ed,#b7d4ce 58%,#96b5bf);box-shadow:var(--workspace-shadow);border:1px solid var(--edge-light)}
+body:is(.recipe-workspace,.unit-workspace) :is(h1,h2,h3,h4,label,legend,.metric-value,.brand,.page-heading,.section-title,.welcome-card h2 span){color:var(--ink)!important}
+body:is(.recipe-workspace,.unit-workspace) :is(.welcome-kicker,.nav-caption,.eyebrow,.metric-label,.metric-foot,.sidebar-note,.aside-tip,.muted,.login>p,.welcome-copy p,.note,.footnote,.brand small){color:var(--muted)!important}
+body:is(.recipe-workspace,.unit-workspace) :is(.convert-box,.status-item,.cost-row,.ingredient-entry,.ingredient-alias-row,.cost-result,.table-wrap,.sidebar-note,.aside-tip){background:var(--recessed-background);border-color:transparent;box-shadow:var(--inset-shadow);color:var(--ink)}
+body:is(.recipe-workspace,.unit-workspace) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=file]),textarea,select){
+ background:var(--recessed-background)!important;box-shadow:var(--inset-shadow)!important;border:1px solid transparent!important;color:var(--ink)!important;border-radius:12px;max-width:100%;min-width:0}
+body select option{background:var(--overlay);color:var(--ink)}
+body :is(input,textarea)::placeholder{color:var(--muted);opacity:1}
+body table :is(th,td){border-color:var(--line);color:var(--ink)}
+body table th{background:var(--selected)}
+body table td{background:var(--card)}
+body:is(.recipe-workspace,.unit-workspace) :is(button,.import-label,nav a,#lock,#installApp){
+ background:var(--raised-background)!important;color:var(--accent)!important;border:1px solid transparent!important;box-shadow:var(--button-shadow)!important;border-radius:13px}
+body :is(button,nav a):hover:not(:disabled){box-shadow:var(--button-hover-shadow)!important}
+body:is(.recipe-workspace,.unit-workspace) :is(#submit,#addRecipeButton,.welcome-card button,.primary,button[type=submit],button.active,nav .active,[aria-current=page],[aria-pressed=true],[aria-selected=true]){
+ background:var(--action-face)!important;color:var(--action-ink)!important;box-shadow:var(--button-shadow)!important}
+body :is(button,nav a):is([aria-current=page],.active) :is(span,small){color:inherit}
+body:is(.recipe-workspace,.unit-workspace) :is(.ingredient-delete-button,button.danger,button[data-delete],button.delete){color:var(--danger-ink)!important;background:var(--danger-bg)!important}
+body :is(.error,#error){color:var(--danger-ink)}
+body :is(a,button,select,input,textarea,summary):focus-visible{outline:3px solid var(--focus-accent)!important;outline-offset:3px}
+body button:disabled{opacity:.58;cursor:not-allowed}
+@media(max-width:680px){
+ body #gate.login{margin:32px auto;padding:24px 21px;border-radius:24px}
+ body :is(input,textarea,select){font-size:16px!important}
+ body :is(.app-main,.card,.dashboard-panel,.workspace){min-width:0}
+ body .table-wrap{overflow-x:auto}
+}
