@@ -9,6 +9,7 @@ export async function onRequest({request,env}){
  const day=new URL(request.url).searchParams.get('day')
  const start=Date.parse(day+'T00:00:00+07:00')
  if(!/^20\d\d-\d\d-\d\d$/.test(day)||!Number.isFinite(start)||start>Date.now())return reply({},400)
+ let stage='access'
  try{
  const db=env.DB
  const key='cp12_'+await hash(match[1]),device=await hash(match[2])
@@ -20,8 +21,10 @@ export async function onRequest({request,env}){
  slot=JSON.parse(await get(key)||'null')
  }
  if(slot?.device!==device)return reply({},401)
+ stage='config'
  const {storeId}=JSON.parse(await get('loyverse_config'))
- if(!storeId)return reply({},503)
+ if(!storeId)return reply({stage},503)
+ stage='decrypt'
  let token=env.LOYVERSE_ACCESS_TOKEN
  if(!token){
  if(!env.SESSION_SECRET)return reply({},503)
@@ -35,10 +38,13 @@ export async function onRequest({request,env}){
  for(let i=0;i<30;i++){
  const q=new URLSearchParams({limit:'250',created_at_min:new Date(start).toISOString(),created_at_max:new Date(end).toISOString(),store_id:storeId})
  if(cursor)q.set('cursor',cursor)
+ stage='fetch'
  const r=await fetch('https://api.loyverse.com/v1.0/receipts?'+q,{headers:{Authorization:'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(12000)})
  if(!r.ok)return reply({},r.status===429?429:502)
+ stage='page'
  const page=await r.json()
  for(const b of page.receipts){
+ stage='receipt'
  const t=Date.parse(b.created_at)
  if(!Number.isFinite(t)||!b.store_id||!b.receipt_number)throw Error()
  if(t<start||t>=end||b.store_id!==storeId||b.cancelled_at||seen.has(b.receipt_number))continue
@@ -46,7 +52,9 @@ export async function onRequest({request,env}){
  if(!['REFUND','SALE'].includes(b.receipt_type))throw Error()
  const sign=b.receipt_type==='SALE'?1:-1
  a[sign===1?'count':'refunds']++
+ stage='total'
  a.net+=sign*cents(b.total_money)
+ stage='payments'
  for(const p of b.payments){
  const kind=p.type==='CASH'||p.name==='เงินสด'?'cash':/qr|พร้อมเพย์|โอน|promptpay/i.test(p.name)?'qr':'other'
  a[kind]+=sign*cents(p.money_amount)
@@ -55,6 +63,6 @@ export async function onRequest({request,env}){
  cursor=page.cursor
  if(!cursor){for(const k of ['net','cash','qr','other'])a[k]/=100;return reply({summary:a})}
  }
- }catch{}
+ }catch{return reply({stage},503)}
  return reply({},503)
 }
