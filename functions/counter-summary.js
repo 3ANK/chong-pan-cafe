@@ -39,8 +39,8 @@ export async function onRequest({request,env}){
  const q=new URLSearchParams({limit:'250',created_at_min:new Date(start).toISOString(),created_at_max:new Date(end).toISOString(),store_id:storeId})
  if(cursor)q.set('cursor',cursor)
  stage='fetch'
- const r=await fetch('https://api.loyverse.com/v1.0/receipts?'+q,{headers:{Authorization:'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(12000)})
- if(!r.ok)return reply({},r.status===429?429:502)
+ const r=await fetch('https://api.loyverse.com/v1.0/receipts?'+q,{headers:{Authorization:'Bearer '+token},redirect:'manual',signal:AbortSignal.timeout(12000)})
+ if(!r.ok)return reply({upstream:r.status},r.status===429?429:502)
  stage='page'
  const page=await r.json()
  for(const b of page.receipts){
