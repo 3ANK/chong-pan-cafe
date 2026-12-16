@@ -1,0 +1,60 @@
+const enc=new TextEncoder()
+const digest=s=>crypto.subtle.digest('SHA-256',enc.encode(s))
+const hash=async s=>Array.from(new Uint8Array(await digest(s)),n=>n.toString(16).padStart(2,'0')).join('')
+const reply=(body,status=200)=>Response.json(body,{status,headers:{'cache-control':'no-store'}})
+export async function onRequest({request,env}){
+ if(request.method!=='POST')return reply({},405)
+ const match=/^Bearer ([a-f0-9]{24})\.([a-f0-9]{32})$/.exec(request.headers.get('authorization')||'')
+ if(!match)return reply({},401)
+ const day=new URL(request.url).searchParams.get('day')
+ const start=Date.parse(day+'T00:00:00+07:00')
+ if(!/^20\d\d-\d\d-\d\d$/.test(day)||!Number.isFinite(start)||start>Date.now())return reply({},400)
+ try{
+ const db=env.DB
+ const key='cp12_'+await hash(match[1]),device=await hash(match[2])
+ const get=k=>db.prepare('SELECT value FROM shop_settings WHERE key=?').bind(k).first('value')
+ let slot=JSON.parse(await get(key)||'null')
+ if(!slot)return reply({},401)
+ if(!slot.device && slot.until>Date.now()){
+ await db.prepare("UPDATE shop_settings SET value=json_set(value,'$.device',?) WHERE key=? AND json_extract(value,'$.device') IS NULL AND json_extract(value,'$.until')>?").bind(device,key,Date.now()).run()
+ slot=JSON.parse(await get(key)||'null')
+ }
+ if(slot?.device!==device)return reply({},401)
+ const {storeId}=JSON.parse(await get('loyverse_config'))
+ if(!storeId)return reply({},503)
+ let token=env.LOYVERSE_ACCESS_TOKEN
+ if(!token){
+ if(!env.SESSION_SECRET)return reply({},503)
+ const v=JSON.parse(await get('loyverse_token_encrypted'))
+ const aes=await crypto.subtle.importKey('raw',await digest('loyverse-token:'+env.SESSION_SECRET),{name:'AES-GCM'},false,['decrypt'])
+ token=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(v.iv)},aes,new Uint8Array(v.data)))
+ }
+ let cursor='',seen=new Set(),end=start+86400000
+ const a={net:0,cash:0,qr:0,other:0,count:0,refunds:0}
+ const cents=x=>{if(!Number.isFinite(x))throw Error();return Math.round(Math.abs(x)*100)}
+ for(let i=0;i<30;i++){
+ const q=new URLSearchParams({limit:'250',created_at_min:new Date(start).toISOString(),created_at_max:new Date(end).toISOString(),store_id:storeId})
+ if(cursor)q.set('cursor',cursor)
+ const r=await fetch('https://api.loyverse.com/v1.0/receipts?'+q,{headers:{Authorization:'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(12000)})
+ if(!r.ok)return reply({},r.status===429?429:502)
+ const page=await r.json()
+ for(const b of page.receipts){
+ const t=Date.parse(b.created_at)
+ if(!Number.isFinite(t)||!b.store_id||!b.receipt_number)throw Error()
+ if(t<start||t>=end||b.store_id!==storeId||b.cancelled_at||seen.has(b.receipt_number))continue
+ seen.add(b.receipt_number)
+ if(!['REFUND','SALE'].includes(b.receipt_type))throw Error()
+ const sign=b.receipt_type==='SALE'?1:-1
+ a[sign===1?'count':'refunds']++
+ a.net+=sign*cents(b.total_money)
+ for(const p of b.payments){
+ const kind=p.type==='CASH'||p.name==='เงินสด'?'cash':/qr|พร้อมเพย์|โอน|promptpay/i.test(p.name)?'qr':'other'
+ a[kind]+=sign*cents(p.money_amount)
+ }
+ }
+ cursor=page.cursor
+ if(!cursor){for(const k of ['net','cash','qr','other'])a[k]/=100;return reply({summary:a})}
+ }
+ }catch{}
+ return reply({},503)
+}
