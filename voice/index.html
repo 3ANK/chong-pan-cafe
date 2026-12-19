@@ -6,7 +6,7 @@
 <main id="card"><b>Voice POS · ชง&ปั่น</b><h1 id="titleText">กำลังตรวจรายการ…</h1><div id="amount" class="amount" hidden></div><p id="details"></p><p id="info" role="status">กำลังตรวจราคาและรายการจากระบบร้าน</p><button id="submitBtn" hidden></button><button id="check" hidden>ตรวจสถานะอีกครั้ง</button><a id="returnLink" href="chongpanvoicepos://sale" hidden>ขายรายการต่อไป</a><a id="adminLink" target="_blank" rel="noopener" href="/admin/" hidden>ดูรายละเอียดในหลังร้าน</a></main>
 <script>
 const $=id=>document.getElementById(id),btn=$('submitBtn'),check=$('check'),info=$('info'),returnLink=$('returnLink'),adminLink=$('adminLink')
-let d,total,saved=false,busy=false
+let d,total,saved=false,busy=false,uncertain=false
 try{
  d=JSON.parse(decodeURIComponent(location.hash.slice(1)))
  if(!Array.isArray(d.rows))throw Error()
@@ -48,10 +48,15 @@ async function run(save){
   $('amount').hidden=false;$('amount').textContent='฿'+Number(total).toLocaleString('th-TH')
   info.textContent=paid?'รับ'+method+' · ตรวจยอดเงินจริงและส่งมอบสินค้าก่อนกดบันทึก':'รายการจะเข้าคิวร้านโดยยังไม่บันทึกยอดรับเงิน'
   btn.textContent=paid?'รับเงินแล้ว · บันทึกยอด':'ยืนยันส่งเข้าครัว'
+  if(uncertain){
+   info.textContent='ยังไม่พบผลบันทึก · อย่ารับเงินซ้ำ · กดบันทึกบิลเดิมด้วยเลขเดิม'
+   btn.textContent='บันทึกบิลเดิมอีกครั้ง'
+  }
   btn.hidden=false
  }catch(e){
   info.textContent=(save?'หากรับเงินแล้ว อย่าเก็บซ้ำ · ตรวจบิลเดิมก่อน '+String(d?.key||'').slice(0,8)+' · ':'')+e.message
   if(save&&e instanceof TypeError){
+   uncertain=true
    info.textContent='กำลังตรวจบิลเดิม · อย่ารับเงินซ้ำ'
    busy=false
    return await run(false)
