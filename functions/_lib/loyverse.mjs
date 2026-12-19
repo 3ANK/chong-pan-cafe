@@ -37,8 +37,13 @@ export async function loyverseSettings(req,env,db){
    if(!mappings||typeof mappings!=='object'||Array.isArray(mappings)||Object.entries(mappings).some(([k,v])=>k.length>80||!uuid(v)||!valid.has(v)))return response({error:'คู่เมนูไม่ถูกต้อง'},400);
    const known=new Set(((await db.prepare('SELECT id FROM catalog').all()).results||[]).map(x=>x.id));
    if(Object.keys(mappings).some(k=>!known.has(k)))return response({error:'ไม่พบเมนูในเว็บ'},400);
-   const config={enabled:d.enabled===true,storeId:d.storeId,cashId:d.cashId,qrId:d.qrId||'',discountId:d.discountId||'',mappings};
-   await put(db,'loyverse_config',JSON.stringify(config));return response({ok:true,config});
+   const before=await setting(db,'loyverse_config');
+   const previous=JSON.parse(before||'{}');
+   if(new Set(Object.values(mappings)).size!==Object.keys(mappings).length||Object.keys(previous.mappings||{}).some(k=>known.has(k)&&!mappings[k]))return response({error:"มีคู่เมนูซ้ำหรือหายไป กรุณาโหลดค่าล่าสุดก่อนบันทึก"},409);
+   const config={...previous,enabled:d.enabled===true,storeId:d.storeId,cashId:d.cashId,qrId:d.qrId||'',discountId:d.discountId||'',mappings};
+   const write=await db.prepare("INSERT INTO shop_settings(key,value) VALUES('loyverse_config',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value WHERE shop_settings.value=?").bind(JSON.stringify(config),before??null).run();
+   if(!write.meta?.changes)return response({error:'มีการแก้ไขพร้อมกัน กรุณาโหลดใหม่'},409);
+   return response({ok:true,config});
   }
   const token=await tokenFor(db,env),config=await configFor(db);
   const products=(await db.prepare('SELECT id,name,category FROM catalog ORDER BY sort_order,id').all()).results||[];
@@ -79,38 +84,58 @@ async function receiptLookup(token,id,storeId){
  }
  return [...new Map(rows.map(x=>[x.receipt_number,x])).values()];
 }
+function agrees(receipt,payload,id){
+ if(!receipt?.receipt_number||receipt.store_id!==payload.store_id||![payload.order,'CHONGPAN-'+id].includes(receipt.order)||
+    !String(receipt.note||'').includes('#'+id)||receipt.cancelled_at||receipt.canceled_at||
+    (receipt.receipt_type&&receipt.receipt_type!=='SALE'))return false;
+ const payment=payload.payments[0], actual=receipt.payments?.[0];
+ if(!Number.isFinite(receipt.total_money)||Math.abs(receipt.total_money-payment.money_amount)>=0.01||
+    receipt.payments?.length!==1||actual?.payment_type_id!==payment.payment_type_id||
+    !Number.isFinite(actual.money_amount)||Math.abs(actual.money_amount-payment.money_amount)>=0.01)return false;
+ const lines=rows=>rows.map(x=>JSON.stringify([x.variant_id,x.quantity,x.price])).sort();
+ return Array.isArray(receipt.line_items)&&JSON.stringify(lines(receipt.line_items))===JSON.stringify(lines(payload.line_items));
+}
 export async function syncLoyverse(db,env,id){
  const order=await db.prepare('SELECT * FROM orders WHERE id=?').bind(id).first();
  if(!order||order.status!=='completed'||order.payment_status!=='verified'||Number(order.total)<=0||Number(order.points_used)>0)return {status:'ineligible'};
  await db.prepare('INSERT OR IGNORE INTO loyverse_sync(order_id) VALUES(?)').bind(id).run();
  const saved=await db.prepare('SELECT * FROM loyverse_sync WHERE order_id=?').bind(id).first();if(saved.status==='synced'||saved.status==='review')return saved;
  const config=await configFor(db);
- const update=async(status,message='',number='')=>{await db.prepare('UPDATE loyverse_sync SET status=?,message=?,receipt_number=?,updated_at=CURRENT_TIMESTAMP WHERE order_id=?').bind(status,message,number,id).run();return {status,message,receipt_number:number}};
- let token;try{token=await tokenFor(db,env)}catch{return update('blocked','อ่านข้อมูลเชื่อมต่อไม่ได้ กรุณาเชื่อมใหม่')}
- if(!token||!config.enabled){if(['sending','unknown','preparing'].includes(saved.status))return saved;return update('blocked','รอเชื่อมต่อและเปิดใช้งาน Loyverse')}
- // An unresolved POST can only be reconciled by looking up its stable external order reference.
- if(['sending','unknown','preparing'].includes(saved.status)){
-  try{const matches=await receiptLookup(token,id,config.storeId);
-   if(matches.length===1&&String(matches[0].note||'').includes(id)&&Math.abs(Number(matches[0].total_money)-Number(order.total))<0.01)return update('synced','',matches[0].receipt_number);
-   return {status:'unknown',message:'ยังยืนยันผลไม่ได้ ตรวจใบเสร็จใน Loyverse ก่อน ห้ามส่งซ้ำ'};
-  }catch{return {status:'unknown',message:'ตรวจใบเสร็จใน Loyverse ไม่สำเร็จ ยังไม่ส่งซ้ำ'}}
+ const update=async(status,message='',number='')=>{const changed=await db.prepare('UPDATE loyverse_sync SET status=?,message=?,receipt_number=?,updated_at=CURRENT_TIMESTAMP WHERE order_id=? AND status NOT IN (\'synced\',\'review\')').bind(status,message,number,id).run();if(!changed.meta?.changes)return db.prepare('SELECT * FROM loyverse_sync WHERE order_id=?').bind(id).first();return {status,message,receipt_number:number}};
+ if(saved.status==='preparing')return {status:'busy',message:'กำลังเตรียมใบเสร็จ'};
+ const uncertain=['sending','unknown'].includes(saved.status);
+ let token;try{token=await tokenFor(db,env)}catch{ return uncertain?saved:{status:'blocked',message:'ตรวจการเชื่อมต่อ Loyverse'} }
+ if(!token||!config.enabled)return uncertain?saved:{status:'blocked',message:'รอเปิดใช้งาน Loyverse'};
+ if(!uncertain){
+  const claim=await db.prepare("UPDATE loyverse_sync SET status='preparing',message='',updated_at=CURRENT_TIMESTAMP WHERE order_id=? AND status IN ('pending','blocked','error')").bind(id).run();
+  if(!claim.meta?.changes)return {status:'busy'};
  }
- let attempted=false;
- const claim=await db.prepare("UPDATE loyverse_sync SET status='preparing',message='',updated_at=CURRENT_TIMESTAMP WHERE order_id=? AND status IN ('pending','blocked','error')").bind(id).run();
- if(!claim.meta?.changes)return {status:'busy'};
+ let attempted=uncertain;
  try{
   const rows=(await db.prepare('SELECT * FROM order_items WHERE order_id=?').bind(id).all()).results||[];
   const eggs=(await db.prepare("SELECT id,name FROM catalog WHERE name IN ('ไข่ดาว','ไข่เจียว','ไข่ข้น')").all()).results||[];
   config.eggMappings=Object.fromEntries(['fried','omelet','creamy'].map((k,n)=>[k,config.mappings?.[eggs.find(x=>x.name===['ไข่ดาว','ไข่เจียว','ไข่ข้น'][n])?.id]]));
   const payload=buildReceipt(order,rows,config);
   const matches=await receiptLookup(token,id,config.storeId);
-  if(matches.length){if(matches.length===1&&String(matches[0].note||'').includes(id)&&Math.abs(Number(matches[0].total_money)-Number(order.total))<0.01)return update('synced','',matches[0].receipt_number);return update('review','พบใบเสร็จซ้ำหรือยอดไม่ตรง กรุณาตรวจ Loyverse')}
-  await update('sending','กำลังส่ง กรุณาอย่าบันทึกยอดซ้ำใน POS');
+  if(matches.length){if(matches.length===1&&agrees(matches[0],payload,id))return update('synced','',matches[0].receipt_number);return update('review','พบใบเสร็จซ้ำหรือยอดไม่ตรง กรุณาตรวจ Loyverse')}
+  if(uncertain)return {status:'unknown',message:'ยังไม่พบใบเสร็จ ไม่ส่งซ้ำ'};
+  const sending=await update('sending','กำลังส่ง กรุณาอย่าบันทึกยอดซ้ำใน POS');
+  if(sending.status!=='sending')return sending;
   let receipt;
   attempted=true;
-  try{receipt=await api(token,'receipts',payload)}catch(e){return update(e.http&&e.http>=400&&e.http<500&&e.http!==408?'error':'unknown',e.http?e.message:'ยังยืนยันผลไม่ได้ กรุณาตรวจใบเสร็จใน Loyverse ก่อนส่งซ้ำ')}
-  if(!receipt.receipt_number||Math.abs(Number(receipt.total_money)-Number(order.total))>=0.01)return update('review','ใบเสร็จตอบกลับไม่ครบหรือยอดไม่ตรง กรุณาตรวจ Loyverse',receipt.receipt_number||'');
+  try{receipt=await api(token,'receipts',payload)}catch(e){
+   if(e.http>=400&&e.http<500&&![408,409,429].includes(e.http))return update('error',e.message);
+   const found=await receiptLookup(token,id,config.storeId);
+   if(!found.length)return update('unknown','รอยืนยันใบเสร็จ ห้ามส่งซ้ำ');
+   if(found.length!==1)return update('review','พบหลายใบเสร็จ กรุณาตรวจสอบ');
+   receipt=found[0];
+  }
+  if(receipt?.receipt_number&&!agrees(receipt,payload,id)){
+   const confirmed=await receiptLookup(token,id,config.storeId);
+   if(confirmed.length===1&&confirmed[0].receipt_number===receipt.receipt_number)receipt=confirmed[0];
+  }
+  if(!agrees(receipt,payload,id))return update('review','ใบเสร็จตอบกลับไม่ครบหรือยอดไม่ตรง กรุณาตรวจ Loyverse',receipt?.receipt_number||'');
   return await update('synced','',receipt.receipt_number);
- }catch(e){if(attempted)return update('unknown','ส่งคำขอแล้ว แต่ยังยืนยันการบันทึกไม่ได้ กรุณาตรวจ Loyverse ก่อน');return update('blocked',e.http?e.message:(e.message?.startsWith('ยัง')||e.message?.startsWith('ออเดอร์')||e.message?.startsWith('ยอด')||e.message?.startsWith('ส่งได้')?e.message:'เตรียมยอดขายไม่สำเร็จ กรุณาตรวจการเชื่อมต่อ'))}
+ }catch(e){if(uncertain)return {status:'unknown',message:'รอตรวจใบเสร็จ'};if(attempted)return update('unknown','ส่งคำขอแล้ว แต่ยังยืนยันการบันทึกไม่ได้ กรุณาตรวจ Loyverse ก่อน');return update('blocked',e.http?e.message:(e.message?.startsWith('ยัง')||e.message?.startsWith('ออเดอร์')||e.message?.startsWith('ยอด')||e.message?.startsWith('ส่งได้')?e.message:'เตรียมยอดขายไม่สำเร็จ กรุณาตรวจการเชื่อมต่อ'))}
 }
 export async function loyverseSyncRoute(req,env,db){let d;try{d=await req.json()}catch{return response({error:'ข้อมูลไม่ถูกต้อง'},400)}if(typeof d.id!=='string')return response({error:'ระบุออเดอร์'},400);return response(await syncLoyverse(db,env,d.id))}
