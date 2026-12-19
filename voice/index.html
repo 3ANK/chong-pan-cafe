@@ -13,7 +13,10 @@ try{
  sessionStorage.setItem('voiceDraft',JSON.stringify(d));history.replaceState(null,'',location.pathname)
 }catch{d=null;if(!location.hash)try{d=JSON.parse(sessionStorage.getItem('voiceDraft'))}catch{}}
 function showSaved(a,paid){
+ if(!a.id||a.id!==d.key)throw Error('เลขบิลไม่ตรง กรุณาตรวจรายการเดิม')
  saved=true
+ returnLink.href='chongpanvoicepos://sale?saved='+encodeURIComponent(a.id)
+ returnLink.textContent='กลับหน้าขาย · เริ่มบิลใหม่'
  const received=a.payment==='verified', sent=a.sync==='synced'&&a.receipt
  const ref='#'+a.id.slice(0,8).toUpperCase()
  $('card').classList.add('done')
@@ -25,7 +28,10 @@ function showSaved(a,paid){
  btn.hidden=true;check.hidden=true;returnLink.hidden=false
  adminLink.hidden=!(received&&!sent)
  adminLink.href='/admin/?order='+encodeURIComponent(a.id)
- if(!paid||sent)setTimeout(()=>{location.href='chongpanvoicepos://sale'},1500)
+ const delay=(!paid||sent)?1100:3200
+ const timer=setTimeout(()=>{if(!document.hidden)location.href=returnLink.href},delay)
+ returnLink.onclick=()=>clearTimeout(timer)
+ window.addEventListener('pagehide',()=>clearTimeout(timer),{once:true})
 }
 async function run(save){
  if(saved||busy)return
