@@ -1,38 +1,54 @@
-<!doctype html><html lang="th"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=referrer content=no-referrer><title>ชง&ปั่น · ตรวจบิล</title>
-<style>body{max-width:480px;margin:auto;padding:24px;background:#e1e5e2;font:17px/1.6 system-ui;color:#232b28}main{background:#eef1ee;border-radius:22px;padding:20px;box-shadow:6px 8px 15px #405a4830,-5px -6px 13px #ffffffaa}button,a{display:block;color:#38586b;font:inherit;margin:14px 0}button{width:100%;border:0;border-radius:15px;padding:12px;background:#38586b;color:white}button:disabled{opacity:.45}p{white-space:pre-wrap}h2{font-size:22px}</style>
-<main><b>Voice POS · ชง&ปั่น</b><h2 id="titleText"></h2><p id="details"></p><p id="info" role="status">กำลังตรวจรายการ…</p><button id="submitBtn" hidden style="display:none"></button><button id="check">ตรวจสถานะอีกครั้ง</button><a id="adminLink" target="_blank" rel="noopener" href="/admin/">เข้าสู่ระบบผู้ดูแลร้าน / ดูออเดอร์</a></main>
+<!doctype html><html lang="th"><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=referrer content=no-referrer><title>ชง&ปั่น · รับเงิน</title>
+<style>
+:root{color-scheme:light}*{box-sizing:border-box}body{max-width:480px;margin:auto;padding:20px;background:#e1e5e2;font:18px/1.55 system-ui;color:#232b28}main{background:#f7f9f7;border-radius:24px;padding:24px;box-shadow:6px 8px 15px #405a4830,-5px -6px 13px #ffffffaa}h1{font-size:25px;margin:12px 0 8px}#details{white-space:pre-wrap;color:#4e5b56;margin:18px 0}#info{color:#52615b;margin:12px 0 20px}button,a{display:block;width:100%;text-align:center;color:#38586b;font:inherit;font-weight:650;margin:14px 0;text-decoration:none}button{border:0;border-radius:16px;padding:16px;background:#38586b;color:white;min-height:58px}button:disabled{opacity:.45}#adminLink{font-weight:500;text-decoration:underline}#submitBtn{background:#38586b}#check{background:#e5ebe7;color:#38586b}main.done{text-align:center}main.done #details{font-size:17px} .amount{font-size:38px;font-weight:800;color:#38586b;margin:6px 0}
+</style>
+<main id="card"><b>Voice POS · ชง&ปั่น</b><h1 id="titleText">กำลังตรวจรายการ…</h1><div id="amount" class="amount" hidden></div><p id="details"></p><p id="info" role="status">กำลังตรวจราคาและรายการจากระบบร้าน</p><button id="submitBtn" hidden></button><button id="check" hidden>ตรวจสถานะอีกครั้ง</button><a id="returnLink" href="chongpanvoicepos://sale" hidden>กลับไปขายต่อ</a><a id="adminLink" target="_blank" rel="noopener" href="/admin/" hidden>ดูรายละเอียดในหลังร้าน</a></main>
 <script>
-const $=id=>document.getElementById(id),btn=$('submitBtn'),check=$('check'),info=$('info')
-let d,total
+const $=id=>document.getElementById(id),btn=$('submitBtn'),check=$('check'),info=$('info'),returnLink=$('returnLink'),adminLink=$('adminLink')
+let d,total,saved=false
 try{
  d=JSON.parse(decodeURIComponent(location.hash.slice(1)))
  if(!Array.isArray(d.rows))throw Error()
  sessionStorage.setItem('voiceDraft',JSON.stringify(d));history.replaceState(null,'',location.pathname)
 }catch{d=null;if(!location.hash)try{d=JSON.parse(sessionStorage.getItem('voiceDraft'))}catch{}}
-async function run(save){
- btn.style.display='none';check.disabled=true;info.textContent='กำลังตรวจสอบ…'
- try{
- if(!d?.rows||!Array.isArray(d.rows))throw Error('เปิดรายการจาก Voice POS ก่อน')
- const paid=d.mode==='paid',method=d.method==='cash'?'เงินสด':'QR'
- $('titleText').textContent=(paid?'ปิดบิลหลังรับเงิน':'ส่งเข้าคิว · ยังไม่ชำระ')+' · '+method
- const r=await fetch('/api/admin/voice',{method:'POST',headers:{'Content-Type':'application/json','X-Voice-POS':'1'},body:JSON.stringify({...d,action:save?'save':'preview',total,confirmation:save?(paid?'received-and-completed':'pending'):null})})
- if(r.status===403)throw Error('เข้าสู่ระบบ LINE ของผู้ดูแลในเบราว์เซอร์นี้ แล้วกลับมากดตรวจสถานะอีกครั้ง')
- const a=await r.json()
- if(!r.ok)throw Error(a.error||'ตรวจสอบในระบบร้าน')
- if(a.saved){
- $('titleText').textContent='บันทึกแล้ว · ฿'+a.total
- $('details').textContent='รหัส '+a.id+'\nสถานะ '+a.status+' · '+a.payment
- info.textContent=a.sync==='synced'?'ส่งเข้า Loyverse แล้ว '+a.receipt:a.status==='completed'?'ยังไม่ยืนยันใบเสร็จ Loyverse ตรวจหลังบ้านก่อน ห้ามลงซ้ำ':'ตรวจสอบในคิวร้าน'
- $('adminLink').href='/admin/?order='+encodeURIComponent(a.id)
- return
- }
- total=a.total
- $('details').textContent=a.lines.map(i=>i.qty+' × '+i.name+' '+({fried:'ไข่ดาว',omelet:'ไข่เจียว',creamy:'ไข่ข้น',century:'ไข่เยี่ยวม้า'}[i.egg]||'')+(i.note?' · หมายเหตุ '+i.note:'')).join('\n')+'\nรวมตามระบบร้าน ฿'+total
- info.textContent=paid?'ยืนยันเฉพาะเมื่อส่งมอบและรับเงินจริงแล้ว ระบบจะบันทึกยอดขายและส่งใบเสร็จเข้า Loyverse':'รายการจะรอรับเงินในหลังบ้าน ยังไม่สร้างใบเสร็จ'
- btn.textContent=paid?'รับ'+method+' ฿'+total+' แล้วและปิดบิล':'ยืนยันส่งเข้าคิวร้าน'
- btn.style.display='block'
- }catch(e){info.textContent=save?'ยังยืนยันผลไม่ได้ ตรวจหลังบ้านก่อนส่งอีกครั้ง · '+e.message:e.message}
- finally{check.disabled=false}
+function showSaved(a,paid){
+ saved=true
+ $('card').classList.add('done')
+ $('titleText').textContent='เรียบร้อยแล้ว'
+ $('amount').hidden=false;$('amount').textContent='฿'+Number(a.total).toLocaleString('th-TH')
+ $('details').textContent=a.sync==='synced'?'ส่งใบเสร็จเข้า Loyverse แล้ว · #'+a.receipt:'บันทึกออเดอร์แล้ว · '+(a.status==='completed'?'รอตรวจการส่งใบเสร็จเข้า Loyverse':'เข้าคิวร้านแล้ว')
+ info.textContent=a.sync==='synced'?'รับเงินและปิดบิลสำเร็จ':'บันทึกแล้ว กรุณาอย่าทำรายการซ้ำ หากใบเสร็จยังไม่เข้า Loyverse ให้ผู้ดูแลตรวจหลังร้าน'
+ btn.hidden=true;check.hidden=true;returnLink.hidden=false
+ adminLink.hidden=!(a.sync!=='synced'&&paid)
+ adminLink.href='/admin/?order='+encodeURIComponent(a.id)
 }
-check.onclick=()=>run(false);btn.onclick=()=>{if(confirm(btn.textContent+'?'))run(true)};run(false)
+async function run(save){
+ if(saved)return
+ btn.hidden=true;check.disabled=true;info.textContent='กำลังตรวจสอบ…'
+ try{
+  if(!d?.rows||!Array.isArray(d.rows))throw Error('กรุณากลับไปเปิดรายการจาก Voice POS')
+  const paid=d.mode==='paid',method=d.method==='cash'?'เงินสด':'โอน'
+  $('titleText').textContent=paid?'ตรวจรายการก่อนรับเงิน':'ส่งรายการเข้าครัว'
+  const r=await fetch('/api/admin/voice',{method:'POST',headers:{'Content-Type':'application/json','X-Voice-POS':'1'},body:JSON.stringify({...d,action:save?'save':'preview',total,confirmation:save?(paid?'received-and-completed':'pending'):null})})
+  if(r.status===403)throw Error('กรุณาเข้าสู่ระบบ LINE ผู้ดูแล แล้วเปิดรายการนี้อีกครั้ง')
+  const a=await r.json()
+  if(!r.ok)throw Error(a.error||'ตรวจสอบรายการไม่สำเร็จ')
+  if(a.saved){
+   showSaved(a,paid)
+   return
+  }
+  total=a.total
+  $('details').textContent=a.lines.map(i=>i.qty+' × '+i.name+' '+({fried:'ไข่ดาว',omelet:'ไข่เจียว',creamy:'ไข่ข้น',century:'ไข่เยี่ยวม้า'}[i.egg]||'')+(i.note?' · '+i.note:'')).join('\n')
+  $('amount').hidden=false;$('amount').textContent='฿'+Number(total).toLocaleString('th-TH')
+  info.textContent=paid?'ตรวจยอดและวิธีรับเงินให้ถูกต้อง แล้วกดยืนยันเพียงครั้งเดียว':'รายการจะเข้าคิวร้านโดยยังไม่บันทึกยอดรับเงิน'
+  btn.textContent=paid?'ยืนยันรับ'+method+'และปิดบิล':'ยืนยันส่งเข้าครัว'
+  btn.hidden=false
+ }catch(e){
+  info.textContent=e.message
+  check.hidden=false
+ }finally{check.disabled=false}
+}
+check.onclick=()=>run(false)
+btn.onclick=()=>{if(!btn.disabled&&!saved)run(true)}
+run(false)
 </script></html>
