@@ -22,6 +22,7 @@ function showSaved(a,paid){
  btn.hidden=true;check.hidden=true;returnLink.hidden=false
  adminLink.hidden=!(a.sync!=='synced'&&paid)
  adminLink.href='/admin/?order='+encodeURIComponent(a.id)
+ if(!paid||a.sync==='synced')setTimeout(()=>{location.href='chongpanvoicepos://sale'},1200)
 }
 async function run(save){
  if(saved)return
