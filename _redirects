@@ -1,0 +1,3 @@
+/recipes /404.html 404
+/recipes/ /404.html 404
+/recipes/* /404.html 404
