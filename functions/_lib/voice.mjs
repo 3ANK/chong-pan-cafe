@@ -1,7 +1,11 @@
-// Called only inside the existing authenticated admin block.
+// Browser entry point, called only inside the authenticated admin block.
 export async function voice(req, db, env, {body,menu,eggPrice,eggEligibleCategories,fail,json,syncLoyverse}, actor){
  if(req.headers.get('Origin')!==new URL(req.url).origin || req.headers.get('X-Voice-POS')!=='1')return fail('กรุณาเปิดจากเว็บร้าน',403)
- const d=await body(req)
+ return processVoice(await body(req),db,env,{menu,eggPrice,eggEligibleCategories,fail,json,syncLoyverse},actor)
+}
+
+// Shared by authenticated admin and signed, paid-only watch requests.
+export async function processVoice(d,db,env,{menu,eggPrice,eggEligibleCategories,fail,json,syncLoyverse},actor){
  if(!d||typeof d.key!=='string'||!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(d.key)||!['queue','paid'].includes(d.mode)||!['cash','qr'].includes(d.method)||!Array.isArray(d.rows)||!d.rows.length||d.rows.length>35)return fail('ตรวจข้อมูลรายการ')
  const paid=d.mode==='paid', key=d.key, user='voice-counter'
  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([d.mode,d.method,d.rows])))

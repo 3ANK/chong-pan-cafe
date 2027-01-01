@@ -21,7 +21,15 @@ export async function onRequest({request,env}){
  slot=JSON.parse(await get(key)||'null')
  }
  if(slot?.device!==device)return reply({},401)
- stage='config'
+ return readBranchSummary(env,start)
+ }catch{return reply({stage},503)}
+}
+
+export async function readBranchSummary(env,start){
+ let stage='config'
+ try{
+ const db=env.DB
+ const get=k=>db.prepare('SELECT value FROM shop_settings WHERE key=?').bind(k).first('value')
  const {storeId}=JSON.parse(await get('loyverse_config'))
  if(!storeId)return reply({stage},503)
  stage='decrypt'
